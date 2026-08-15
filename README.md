@@ -44,11 +44,11 @@ Opening `index.html` directly from a local folder is not a substitute for HTTPS:
 
 ## Verifying a download
 
-Download `SHA256SUMS.txt` from the same release. From a terminal opened in the download folder:
+Download `JWH.Debate.Clock.0.6.0.SHA256SUMS.txt` from the same release. GitHub replaces spaces in uploaded filenames with periods. From a terminal opened in the download folder:
 
-- macOS: `shasum -a 256 -c "JWH Debate Clock 0.6.0 SHA256SUMS.txt"`
-- Linux: `sha256sum -c "JWH Debate Clock 0.6.0 SHA256SUMS.txt"`
-- Windows PowerShell: run `Get-FileHash "downloaded-file.exe" -Algorithm SHA256` and compare the result with the matching line in `SHA256SUMS.txt`.
+- macOS: `shasum -a 256 -c "JWH.Debate.Clock.0.6.0.SHA256SUMS.txt"`
+- Linux: `sha256sum -c "JWH.Debate.Clock.0.6.0.SHA256SUMS.txt"`
+- Windows PowerShell: run `Get-FileHash "JWH.Debate.Clock.0.6.0.Windows.x64.exe" -Algorithm SHA256` and compare the result with the matching line in the checksum file.
 
 It is normal for the checksum command to report missing files when only one installer and the checksum list were downloaded. The downloaded file should report `OK` or exactly match its listed hash.
 
