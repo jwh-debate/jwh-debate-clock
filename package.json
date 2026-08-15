@@ -1,0 +1,18 @@
+{
+  "name": "jwh-debate-clock",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "description": "A lightweight, accessible, customizable debate round timer by JWH.",
+  "author": "JWH",
+  "license": "MIT",
+  "scripts": {
+    "dev": "neu run",
+    "build": "neu build --embed-resources",
+    "build:web": "node packaging/build-web.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "11.7.2"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "JWH Debate Clock",
+  "short_name": "Debate Clock",
+  "description": "An accessible, customizable debate timer with private speech recording and prep history.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ff",
+  "theme_color": "#5b4acb",
+  "icons": [
+    {
+      "src": "./icons/appIcon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
