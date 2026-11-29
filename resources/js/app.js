@@ -109,6 +109,7 @@ const state = {
 };
 
 let editorFormat = null;
+let wakeLock = null;
 let audioContext = null;
 let nativeStorageReady = false;
 let browserStorageReady = false;
@@ -126,6 +127,14 @@ const elements = {
   phaseKind: $("#phase-kind"),
   phaseSide: $("#phase-side"),
   phaseName: $("#phase-name"),
+  phaseDetail: $("#phase-detail"),
+  progress: $("#timer-progress"),
+  startLabel: $("#start-label"),
+  returnSpeech: $("#return-speech-button"),
+  returnSpeechLabel: $("#return-speech-label"),
+  reviewCount: $("#review-count"),
+  reviewDialog: $("#review-dialog"),
+  focusButton: $("#focus-button"),
   timerDisplay: $("#timer-display"),
   timerStatus: $("#timer-status"),
   adjustmentNote: $("#adjustment-note"),
@@ -285,18 +294,40 @@ function bindEvents() {
     button.addEventListener("click", () => addAgreedTime(Number(button.dataset.addTime)));
   });
   $("#custom-time-button").addEventListener("click", openCustomTimeDialog);
-  $("#apply-custom-time").addEventListener("click", applyCustomTime);
   elements.undoTime.addEventListener("click", undoAgreedTime);
 
   elements.bankGrid.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-bank]");
     if (!button) return;
-    if (button.dataset.bank === state.mode) toggleTimer();
-    else activateMode(button.dataset.bank);
+    useBank(button.dataset.bank);
+  });
+  elements.returnSpeech.addEventListener("click", () => activateMode("speech"));
+  elements.sequence.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-segment]");
+    if (button) jumpToSegment(Number(button.dataset.segment));
+  });
+  $("#review-button").addEventListener("click", openReview);
+  elements.focusButton.addEventListener("click", toggleFocusMode);
+  $("#exit-focus-button").addEventListener("click", () => setFocusMode(false));
+  elements.reviewDialog.addEventListener("click", (event) => {
+    if (event.target === elements.reviewDialog) elements.reviewDialog.close();
+  });
+  document.querySelectorAll("[data-close-dialog]").forEach((button) => {
+    button.addEventListener("click", () => button.closest("dialog")?.close("cancel"));
+  });
+  document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => selectSettingsTab(tab.dataset.settingsTab));
+    tab.addEventListener("keydown", handleSettingsTabKey);
+  });
+  $("#settings-form").addEventListener("submit", (event) => { event.preventDefault(); saveSettings(); });
+  $("#custom-time-form").addEventListener("submit", (event) => { event.preventDefault(); applyCustomTime(); });
+  $("#format-form").addEventListener("submit", (event) => event.preventDefault());
+  $("#recording-consent-form").addEventListener("submit", (event) => { event.preventDefault(); acceptRecordingConsent(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.running) requestWakeLock();
   });
 
   $("#settings-button").addEventListener("click", openSettings);
-  $("#save-settings-button").addEventListener("click", saveSettings);
   $("#tech-mode-setting").addEventListener("change", updateTechDurationVisibility);
   $("#alarm-sound-setting").addEventListener("change", updateSoundDescription);
   $("#alarm-volume-setting").addEventListener("input", updateSoundVolumeLabel);
@@ -317,7 +348,6 @@ function bindEvents() {
   $("#improve-contrast-button").addEventListener("click", improveAppearanceContrast);
   $("#reset-appearance-button").addEventListener("click", resetAppearanceChoices);
   $("#erase-saved-data-button").addEventListener("click", eraseAllSavedData);
-  $("#continue-recording-button").addEventListener("click", acceptRecordingConsent);
 
   elements.recordingsList.addEventListener("click", handleRecordingAction);
   $("#clear-prep-button").addEventListener("click", clearPrepHistory);
@@ -329,10 +359,14 @@ function bindEvents() {
   $("#export-format-button").addEventListener("click", exportFormat);
   $("#import-format-input").addEventListener("change", importFormat);
   $("#segment-editor").addEventListener("input", updateEditorField);
+  $("#segment-editor").addEventListener("input", updateFormatTotal);
   $("#segment-editor").addEventListener("change", updateEditorField);
   $("#segment-editor").addEventListener("click", handleEditorAction);
 
   document.addEventListener("keydown", handleShortcut);
+  document.addEventListener("keyup", (event) => {
+    if (event.code === "Space" && shortcutApplies(event)) event.preventDefault();
+  });
   window.addEventListener("beforeunload", shutdownApp);
 }
 
@@ -416,8 +450,8 @@ function renderAll() {
   const format = currentFormat();
   elements.roundTitle.textContent = format.name;
   elements.preset.value = state.formatId;
-  renderClock(true);
   renderBanks();
+  renderClock(true);
   renderSequence();
   renderReview();
 }
@@ -429,20 +463,36 @@ function renderClock(force = false) {
   state.lastRenderedTenth = tenth;
 
   const isOvertime = !clock.countUp && clock.milliseconds < 0;
+  const isWarning = !clock.countUp && !isOvertime && clock.milliseconds <= 30000;
   const display = formatClock(clock.milliseconds, clock.countUp);
   elements.timerDisplay.textContent = display;
   elements.timerDisplay.setAttribute("aria-label", spokenTime(clock.milliseconds, clock.countUp));
-  elements.phaseName.textContent = clock.name;
+  elements.phaseName.textContent = clock.short;
+  elements.phaseDetail.textContent = clock.detail;
   elements.phaseKind.textContent = clock.kind;
   elements.phaseSide.textContent = clock.sideLabel;
-  elements.timerPanel.dataset.side = clock.side;
-  elements.timerPanel.dataset.overtime = String(isOvertime);
+  const stage = elements.timerPanel;
+  stage.dataset.side = clock.side;
+  stage.dataset.overtime = String(isOvertime);
+  stage.dataset.warning = String(isWarning);
+  stage.dataset.running = String(state.running);
+  stage.dataset.mode = state.mode === "speech" ? "speech" : "bank";
+  document.body.dataset.side = clock.side;
 
-  if (state.running) elements.timerStatus.textContent = isOvertime ? "Running · overtime" : "Running";
+  const fraction = clock.countUp || !clock.total
+    ? 0
+    : isOvertime ? 1 : 1 - Math.max(0, clock.milliseconds) / clock.total;
+  elements.progress.style.transform = `scaleX(${Math.min(1, Math.max(0, fraction)).toFixed(4)})`;
+  elements.progress.parentElement.hidden = clock.countUp;
+
+  if (state.running) elements.timerStatus.textContent = isOvertime ? "Overtime" : "Running";
   else if (isOvertime) elements.timerStatus.textContent = "Paused · overtime";
+  else if (clock.milliseconds !== clock.total && !clock.countUp) elements.timerStatus.textContent = "Paused";
+  else if (clock.countUp && clock.milliseconds > 0) elements.timerStatus.textContent = "Paused";
   else elements.timerStatus.textContent = "Ready";
 
-  elements.start.textContent = state.running ? "Pause" : "Start";
+  elements.startLabel.textContent = state.running ? "Pause" : "Start";
+  elements.start.setAttribute("aria-label", `${state.running ? "Pause" : "Start"} ${clock.short}`);
   elements.start.setAttribute("aria-pressed", String(state.running));
   elements.previous.disabled = state.segmentIndex === 0;
   elements.next.disabled = state.segmentIndex === currentFormat().segments.length - 1;
@@ -452,15 +502,21 @@ function renderClock(force = false) {
   document.querySelector(".mav-controls").hidden = !inSpeech;
   const adjusted = state.adjustments[state.segmentIndex] || 0;
   elements.adjustmentNote.hidden = !inSpeech || adjusted === 0;
-  elements.adjustmentNote.textContent = `Mav adjustment +${formatClock(adjusted)}`;
+  elements.adjustmentNote.textContent = `Includes +${formatClock(adjusted)} agreed time`;
   elements.undoTime.hidden = !inSpeech || !state.adjustmentHistory.some((item) => item.index === state.segmentIndex);
+
+  const segment = currentFormat().segments[state.segmentIndex];
+  elements.returnSpeech.hidden = inSpeech;
+  if (!inSpeech) {
+    elements.returnSpeechLabel.textContent = `Back to ${segment.short} · ${formatClock(state.segmentRemaining[state.segmentIndex])}`;
+  }
 
   if (inSpeech) {
     elements.roundPosition.textContent = `Speech ${state.segmentIndex + 1} of ${currentFormat().segments.length}`;
   } else {
-    elements.roundPosition.textContent = `Bank timer · speech ${state.segmentIndex + 1} held`;
+    elements.roundPosition.textContent = `${segment.short} on hold · speech ${state.segmentIndex + 1} of ${currentFormat().segments.length}`;
   }
-  document.title = `${display} · ${clock.name} · JWH Debate Clock`;
+  document.title = `${display} · ${clock.short} · jwh Debate Clock`;
   updateBankTimes();
 }
 
@@ -477,6 +533,9 @@ function activeClock() {
       set: (value) => { state.segmentRemaining[state.segmentIndex] = value; },
       countUp: false,
       name: `${segment.short} · ${segment.name}`,
+      short: segment.short,
+      detail: segment.name,
+      total: format.segments[state.segmentIndex].seconds * 1000 + (state.adjustments[state.segmentIndex] || 0),
       kind: segment.kind,
       side: segment.side,
       sideLabel: sideNames[segment.side]
@@ -490,6 +549,9 @@ function activeClock() {
       set: (value) => { state.prepRemaining[team] = value; },
       countUp: false,
       name: `${team === "aff" ? affName : negName} prep`,
+      short: "Prep",
+      detail: `${team === "aff" ? affName : negName} · before ${segment.short}`,
+      total: format.prep[team] * 1000,
       kind: "Prep time",
       side: team,
       sideLabel: team === "aff" ? affName : negName
@@ -506,6 +568,9 @@ function activeClock() {
       },
       countUp,
       name: "Shared tech time",
+      short: "Tech",
+      detail: countUp ? "Open-ended · counting up" : "Shared allowance",
+      total: countUp ? 0 : state.settings.techSeconds * 1000,
       kind: countUp ? "Open-ended tech" : "Tech allowance",
       side: "neutral",
       sideLabel: "Both sides"
@@ -518,6 +583,9 @@ function activeClock() {
     set: (value) => { state.techRemaining[team] = value; },
     countUp: false,
     name: `${team === "aff" ? affName : negName} tech`,
+    short: "Tech",
+    detail: `${team === "aff" ? affName : negName} allowance`,
+    total: state.settings.techSeconds * 1000,
     kind: "Tech allowance",
     side: team,
     sideLabel: team === "aff" ? affName : negName
@@ -527,7 +595,7 @@ function activeClock() {
 function tick() {
   updateRecordingIndicator();
   if (!state.running) return;
-  const now = Date.now();
+  const now = performance.now();
   const delta = Math.max(now - state.lastTick, 0);
   state.lastTick = now;
   const clock = activeClock();
@@ -548,7 +616,8 @@ function toggleTimer() {
 
 function startTimer() {
   state.running = true;
-  state.lastTick = Date.now();
+  state.lastTick = performance.now();
+  requestWakeLock();
   if (state.mode.startsWith("prep-") && !state.activePrepSession) {
     const team = state.mode.slice(5);
     state.activePrepSession = {
@@ -559,6 +628,7 @@ function startTimer() {
     };
   }
   ensureAudioContext();
+  renderBanks();
   renderClock(true);
   announceMessage(`${activeClock().name} started.`);
 }
@@ -569,7 +639,9 @@ function pauseTimer() {
   if (!state.running) return;
   tick();
   state.running = false;
+  releaseWakeLock();
   finalizePrepSession();
+  renderBanks();
   renderClock(true);
   announceMessage(`${activeClock().name} paused at ${spokenTime(activeClock().milliseconds, activeClock().countUp)}.`);
 }
@@ -589,15 +661,20 @@ function resetActiveClock() {
     state.techRemaining[state.mode.slice(5)] = state.settings.techSeconds * 1000;
   }
   state.lastRenderedTenth = null;
+  renderBanks();
   renderClock(true);
   announceMessage(`${activeClock().name} reset.`);
 }
 
-async function moveSegment(direction) {
+function moveSegment(direction) {
+  return jumpToSegment(state.segmentIndex + direction);
+}
+
+async function jumpToSegment(index) {
+  const next = Math.max(0, Math.min(currentFormat().segments.length - 1, index));
+  if (next === state.segmentIndex && state.mode === "speech") return;
   pauseTimer();
   await stopRecording();
-  const next = Math.max(0, Math.min(currentFormat().segments.length - 1, state.segmentIndex + direction));
-  if (next === state.segmentIndex) return;
   state.segmentIndex = next;
   state.mode = "speech";
   state.lastRenderedTenth = null;
@@ -613,8 +690,16 @@ async function activateMode(mode) {
   else return;
   state.lastRenderedTenth = null;
   renderAll();
-  elements.start.focus();
   announceMessage(`${activeClock().name}. ${spokenTime(activeClock().milliseconds, activeClock().countUp)}.`);
+}
+
+async function useBank(mode) {
+  if (mode === state.mode) {
+    toggleTimer();
+    return;
+  }
+  await activateMode(mode);
+  if (state.mode === mode && mode !== "speech") startTimer();
 }
 
 function addAgreedTime(seconds) {
@@ -624,6 +709,7 @@ function addAgreedTime(seconds) {
   state.adjustments[state.segmentIndex] += milliseconds;
   state.adjustmentHistory.push({ index: state.segmentIndex, milliseconds });
   state.lastRenderedTenth = null;
+  renderSequence();
   renderClock(true);
   showToast(`Added ${formatClock(milliseconds)} to ${currentFormat().segments[state.segmentIndex].short}.`);
   announceMessage(`Added ${spokenTime(milliseconds).replace(" remaining", "")} of agreed time.`);
@@ -637,6 +723,7 @@ function undoAgreedTime() {
     state.adjustments[item.index] -= item.milliseconds;
     state.adjustmentHistory.splice(i, 1);
     state.lastRenderedTenth = null;
+    renderSequence();
     renderClock(true);
     showToast(`Removed the last +${formatClock(item.milliseconds)} adjustment.`);
     return;
@@ -670,7 +757,7 @@ function handleMilestone(milestone, clock) {
   if (state.settings.announce) announceMessage(messages[milestone]);
   if (state.settings.sound && (milestone === 30000 || milestone === 0)) playAlert(milestone === 0);
   if (milestone === 30000 || milestone === 0) handleTimerNotifications(milestone, clock);
-  if (milestone === 0) document.title = `TIME · ${clock.name} · JWH Debate Clock`;
+  if (milestone === 0) document.title = `TIME · ${clock.short} · jwh Debate Clock`;
 }
 
 function ensureAudioContext(force = false) {
@@ -747,7 +834,7 @@ function handleTimerNotifications(milestone, clock) {
 
 function showMilestoneBanner(copy, urgent = false) {
   window.clearTimeout(state.visualAlertTimeout);
-  $("#milestone-banner-title").textContent = copy.title.replace(" · JWH Debate Clock", "");
+  $("#milestone-banner-title").textContent = copy.title.replace(" · jwh Debate Clock", "");
   $("#milestone-banner-message").textContent = copy.body;
   elements.milestoneBanner.dataset.urgent = String(urgent);
   elements.milestoneBanner.hidden = false;
@@ -787,7 +874,7 @@ async function testSystemNotification() {
   const allowed = await notificationPermissionAvailable(true);
   updateNotificationStatus();
   const copy = {
-    title: "Test · JWH Debate Clock",
+    title: "Test · jwh Debate Clock",
     body: "Computer notifications are working. Sounds remain a separate setting.",
     icon: "INFO"
   };
@@ -895,6 +982,7 @@ async function startRecording() {
 function requestRecordingConsent() {
   $("input[name='recording-consent'][value='session']").checked = true;
   $("#consent-save-prep").checked = state.settings.savePrepHistory;
+  elements.recordingConsentDialog.returnValue = "";
   elements.recordingConsentDialog.showModal();
   return new Promise((resolve) => {
     elements.recordingConsentDialog.addEventListener("close", () => {
@@ -1034,7 +1122,10 @@ function updateRecordingUi() {
   const isRecording = state.recording.status === "recording";
   const isStopping = state.recording.status === "stopping";
   elements.record.setAttribute("aria-pressed", String(isRecording || isStopping));
-  elements.record.textContent = isRecording ? "■ Stop recording" : isStopping ? "Saving…" : "● Record speech";
+  const recordLabel = isRecording ? "Stop recording" : isStopping ? "Saving recording" : "Record speech";
+  elements.record.setAttribute("aria-label", recordLabel);
+  elements.record.title = `${recordLabel} (D)`;
+  elements.record.dataset.state = state.recording.status;
   elements.record.disabled = state.mode !== "speech" || isStopping;
   elements.recordingIndicator.hidden = !isRecording;
   updateRecordingIndicator();
@@ -1118,6 +1209,9 @@ function renderReview() {
   elements.privacySummary.textContent = `${recordingModeLabels[state.settings.recordingStorage]} · prep log ${state.settings.savePrepHistory ? "saves locally" : "is session-only"}`;
   renderRecordings();
   renderPrepHistory();
+  const count = state.recordings.length + state.prepHistory.length;
+  elements.reviewCount.textContent = String(count);
+  elements.reviewCount.hidden = count === 0;
   updateRecordingUi();
 }
 
@@ -1131,9 +1225,9 @@ function renderRecordings() {
         <span class="storage-badge">${recording.storage === "local" ? "Saved locally" : "Session only"}</span>
       </div>
       <div class="history-item-actions" aria-label="Actions for ${escapeHtml(recording.name)}">
-        <button class="button" type="button" data-recording-action="play" data-recording-id="${recording.id}">Play</button>
-        <button class="button" type="button" data-recording-action="export" data-recording-id="${recording.id}">Export</button>
-        <button class="button" type="button" data-recording-action="delete" data-recording-id="${recording.id}">Delete</button>
+        <button class="pill-button small" type="button" data-recording-action="play" data-recording-id="${recording.id}">Play</button>
+        <button class="pill-button small ghost" type="button" data-recording-action="export" data-recording-id="${recording.id}">Export</button>
+        <button class="text-button danger-text" type="button" data-recording-action="delete" data-recording-id="${recording.id}">Delete</button>
       </div>
     </li>`).join("");
 }
@@ -1281,7 +1375,7 @@ async function exportPrepHistory() {
 
 async function saveBlobWithDialog(blob, defaultName, extensions) {
   if (nativeStorageReady) {
-    const path = await window.Neutralino.os.showSaveDialog("Export from JWH Debate Clock", {
+    const path = await window.Neutralino.os.showSaveDialog("Export from jwh Debate Clock", {
       defaultPath: defaultName,
       filters: [{ name: "Export file", extensions }],
       forceOverwrite: false
@@ -1362,69 +1456,94 @@ function csvCell(value) {
 function renderBanks() {
   const affName = escapeHtml(state.settings.affName || "Affirmative");
   const negName = escapeHtml(state.settings.negName || "Negative");
-  const cards = [
-    bankCard("prep-aff", `${affName} prep`, state.prepRemaining.aff, false, "A"),
-    bankCard("prep-neg", `${negName} prep`, state.prepRemaining.neg, false, "G")
-  ];
+  const format = currentFormat();
+  const tech = state.settings.techSeconds * 1000;
+  const groups = { aff: [], shared: [], neg: [] };
+
+  groups.aff.push(bankCard("prep-aff", affName, "Prep", state.prepRemaining.aff, format.prep.aff * 1000, false, "A", "aff"));
+  groups.neg.push(bankCard("prep-neg", negName, "Prep", state.prepRemaining.neg, format.prep.neg * 1000, false, "G", "neg"));
 
   if (state.settings.techMode === "countup") {
-    cards.push(bankCard("tech-shared", "Tech time", state.techElapsed.shared, true));
+    groups.shared.push(bankCard("tech-shared", "Both teams", "Tech", state.techElapsed.shared, 0, true, "", "neutral"));
   } else if (state.settings.techMode === "shared") {
-    cards.push(bankCard("tech-shared", "Shared tech", state.techRemaining.shared, false));
+    groups.shared.push(bankCard("tech-shared", "Shared", "Tech", state.techRemaining.shared, tech, false, "", "neutral"));
   } else if (state.settings.techMode === "per-team") {
-    cards.push(bankCard("tech-aff", `${affName} tech`, state.techRemaining.aff, false));
-    cards.push(bankCard("tech-neg", `${negName} tech`, state.techRemaining.neg, false));
+    groups.aff.push(bankCard("tech-aff", affName, "Tech", state.techRemaining.aff, tech, false, "", "aff"));
+    groups.neg.push(bankCard("tech-neg", negName, "Tech", state.techRemaining.neg, tech, false, "", "neg"));
   }
 
-  if (state.mode !== "speech") {
-    cards.unshift(bankCard("speech", "Return to speech", state.segmentRemaining[state.segmentIndex], false));
-  }
-  elements.bankGrid.innerHTML = cards.join("");
+  elements.bankGrid.dataset.hasShared = String(groups.shared.length > 0);
+  elements.bankGrid.innerHTML = Object.entries(groups)
+    .filter(([, cards]) => cards.length)
+    .map(([group, cards]) => `<div class="bank-col" data-col="${group}">${cards.join("")}</div>`)
+    .join("");
 }
 
-function bankCard(mode, title, milliseconds, countUp, shortcut = "") {
+function bankCard(mode, team, label, milliseconds, total, countUp, shortcut, side) {
   const isActive = state.mode === mode;
-  const action = isActive ? (state.running ? "Pause" : "Start") : "Use";
+  const running = isActive && state.running;
+  const action = running ? "Pause" : isActive ? "Resume" : "Start";
   const shortcutText = shortcut ? ` (${shortcut})` : "";
+  const fraction = countUp || !total ? 0 : 1 - Math.max(0, milliseconds) / total;
+  const empty = !countUp && milliseconds <= 0;
   return `
-    <article class="bank-card" data-bank-card="${mode}" data-active="${isActive}">
-      <div class="bank-title"><strong>${title}</strong><span>${countUp ? "used" : "left"}</span></div>
-      <div class="bank-time" data-bank-time="${mode}">${formatClock(milliseconds, countUp)}</div>
-      <div class="bank-actions">
-        <button class="button" type="button" data-bank="${mode}" aria-label="${action} ${stripTags(title)}${shortcutText}">${action}</button>
-      </div>
-    </article>`;
+    <button class="bank-card" type="button" data-bank="${mode}" data-bank-card="${mode}" data-side="${side}" data-active="${isActive}" data-running="${running}" data-empty="${empty}" aria-pressed="${running}" aria-label="${action} ${stripTags(team)} ${label.toLowerCase()}${shortcutText}">
+      <span class="bank-top">
+        <span class="bank-label"><span class="bank-kind">${label}</span><span class="bank-team">${team}</span></span>
+        ${shortcut ? `<kbd aria-hidden="true">${shortcut}</kbd>` : ""}
+      </span>
+      <span class="bank-time" data-bank-time="${mode}">${formatClock(milliseconds, countUp)}</span>
+      <span class="bank-meter" aria-hidden="true"><span data-bank-meter="${mode}" style="transform:scaleX(${fraction.toFixed(4)})"></span></span>
+      <span class="bank-action" data-bank-action="${mode}">${running ? "Running · tap to pause" : isActive ? "Paused · tap to resume" : empty ? "Used up" : "Tap to start"}</span>
+    </button>`;
 }
 
 function updateBankTimes() {
+  const format = currentFormat();
+  const tech = state.settings.techSeconds * 1000;
   const values = {
-    speech: [state.segmentRemaining[state.segmentIndex], false],
-    "prep-aff": [state.prepRemaining.aff, false],
-    "prep-neg": [state.prepRemaining.neg, false],
+    "prep-aff": [state.prepRemaining.aff, false, format.prep.aff * 1000],
+    "prep-neg": [state.prepRemaining.neg, false, format.prep.neg * 1000],
     "tech-shared": state.settings.techMode === "countup"
-      ? [state.techElapsed.shared, true]
-      : [state.techRemaining.shared, false],
-    "tech-aff": [state.techRemaining.aff, false],
-    "tech-neg": [state.techRemaining.neg, false]
+      ? [state.techElapsed.shared, true, 0]
+      : [state.techRemaining.shared, false, tech],
+    "tech-aff": [state.techRemaining.aff, false, tech],
+    "tech-neg": [state.techRemaining.neg, false, tech]
   };
-  Object.entries(values).forEach(([mode, [milliseconds, countUp]]) => {
+  Object.entries(values).forEach(([mode, [milliseconds, countUp, total]]) => {
     const target = document.querySelector(`[data-bank-time="${mode}"]`);
     if (target) target.textContent = formatClock(milliseconds, countUp);
+    const meter = document.querySelector(`[data-bank-meter="${mode}"]`);
+    if (meter && total) meter.style.transform = `scaleX(${Math.min(1, 1 - Math.max(0, milliseconds) / total).toFixed(4)})`;
+    const card = document.querySelector(`[data-bank-card="${mode}"]`);
+    if (card) card.dataset.empty = String(!countUp && milliseconds <= 0);
   });
-  const activeButton = document.querySelector(`[data-bank-card="${state.mode}"] button[data-bank]`);
-  if (activeButton) activeButton.textContent = state.running ? "Pause" : "Start";
 }
 
 function renderSequence() {
   const format = currentFormat();
-  elements.sequence.innerHTML = format.segments.map((segment, index) => `
-    <li ${index === state.segmentIndex ? 'aria-current="step"' : ""} title="${escapeHtml(segment.name)}">
-      <span class="sequence-index">${index + 1}</span>
-      <span class="sequence-name">${escapeHtml(segment.short)}</span>
-      <span class="sequence-time">${formatClock(segment.seconds * 1000 + state.adjustments[index])}</span>
-    </li>`).join("");
+  elements.sequence.innerHTML = format.segments.map((segment, index) => {
+    const status = index < state.segmentIndex ? "done" : index === state.segmentIndex ? "current" : "upcoming";
+    return `
+    <li data-status="${status}" data-side="${segment.side}">
+      <button type="button" data-segment="${index}" ${status === "current" ? 'aria-current="step"' : ""} aria-label="Go to speech ${index + 1}: ${escapeHtml(segment.name)}" title="${escapeHtml(segment.name)}">
+        <span class="sequence-name">${escapeHtml(segment.short)}</span>
+        <span class="sequence-time">${formatClock(segment.seconds * 1000 + state.adjustments[index])}</span>
+      </button>
+    </li>`;
+  }).join("");
+  centerCurrentSequenceItem();
   const next = format.segments[state.segmentIndex + 1];
   elements.nextUp.textContent = next ? `Next: ${next.name} · ${formatClock(next.seconds * 1000)}` : "Final speech";
+}
+
+function centerCurrentSequenceItem() {
+  // Scroll only the sequence strip; scrollIntoView would also move the page.
+  const list = elements.sequence;
+  const current = list.querySelector('[aria-current="step"]')?.parentElement;
+  if (!current || list.scrollWidth <= list.clientWidth) return;
+  const target = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  list.scrollTo?.({ left: Math.max(0, target), behavior: "smooth" });
 }
 
 function renderPresetOptions() {
@@ -1660,6 +1779,7 @@ function openSettings() {
   updateSoundVolumeLabel();
   updateNotificationStatus();
   updateAppearanceCustomizer();
+  selectSettingsTab("round");
   elements.settingsDialog.showModal();
   $("#aff-name").focus();
 }
@@ -1757,30 +1877,39 @@ function openFormatEditor() {
 
 function renderEditorSegments(focusIndex = null) {
   $("#segment-editor").innerHTML = editorFormat.segments.map((segment, index) => `
-    <div class="segment-row" data-segment-row="${index}">
-      <label>Short name<input data-field="short" data-index="${index}" maxlength="12" value="${escapeHtml(segment.short)}"></label>
-      <label>Full name<input data-field="name" data-index="${index}" maxlength="80" value="${escapeHtml(segment.name)}"></label>
-      <label>Kind<input data-field="kind" data-index="${index}" maxlength="32" value="${escapeHtml(segment.kind)}"></label>
-      <label>Side
+    <div class="segment-row" data-segment-row="${index}" data-side="${segment.side}">
+      <span class="segment-number" aria-hidden="true">${index + 1}</span>
+      <label><span class="row-label">Short name</span><input data-field="short" data-index="${index}" maxlength="12" value="${escapeHtml(segment.short)}"></label>
+      <label><span class="row-label">Full name</span><input data-field="name" data-index="${index}" maxlength="80" value="${escapeHtml(segment.name)}"></label>
+      <label><span class="row-label">Kind</span><input data-field="kind" data-index="${index}" maxlength="32" value="${escapeHtml(segment.kind)}"></label>
+      <label><span class="row-label">Side</span>
         <select data-field="side" data-index="${index}">
           <option value="aff" ${segment.side === "aff" ? "selected" : ""}>Affirmative</option>
           <option value="neg" ${segment.side === "neg" ? "selected" : ""}>Negative</option>
           <option value="neutral" ${segment.side === "neutral" ? "selected" : ""}>Both / neutral</option>
         </select>
       </label>
-      <div class="segment-duration" aria-label="Duration for ${escapeHtml(segment.short)}">
-        <label>Min<input data-field="minutes" data-index="${index}" type="number" min="0" max="99" value="${Math.floor(segment.seconds / 60)}" inputmode="numeric"></label>
-        <label>Sec<input data-field="seconds" data-index="${index}" type="number" min="0" max="59" value="${segment.seconds % 60}" inputmode="numeric"></label>
+      <div class="segment-duration" role="group" aria-label="Duration for ${escapeHtml(segment.short)}">
+        <label><span class="row-label">Min</span><input data-field="minutes" data-index="${index}" type="number" min="0" max="99" value="${Math.floor(segment.seconds / 60)}" inputmode="numeric" aria-label="Minutes"></label>
+        <span class="duration-colon" aria-hidden="true">:</span>
+        <label><span class="row-label">Sec</span><input data-field="seconds" data-index="${index}" type="number" min="0" max="59" value="${segment.seconds % 60}" inputmode="numeric" aria-label="Seconds"></label>
       </div>
-      <div class="segment-actions" aria-label="Actions for ${escapeHtml(segment.short)}">
-        <button class="button" type="button" data-action="up" data-index="${index}" aria-label="Move ${escapeHtml(segment.short)} earlier" ${index === 0 ? "disabled" : ""}>↑</button>
-        <button class="button" type="button" data-action="down" data-index="${index}" aria-label="Move ${escapeHtml(segment.short)} later" ${index === editorFormat.segments.length - 1 ? "disabled" : ""}>↓</button>
-        <button class="button" type="button" data-action="delete" data-index="${index}" aria-label="Delete ${escapeHtml(segment.short)}" ${editorFormat.segments.length === 1 ? "disabled" : ""}>×</button>
+      <div class="segment-actions" role="group" aria-label="Actions for ${escapeHtml(segment.short)}">
+        <button class="mini-icon" type="button" data-action="up" data-index="${index}" aria-label="Move ${escapeHtml(segment.short)} earlier" ${index === 0 ? "disabled" : ""}>↑</button>
+        <button class="mini-icon" type="button" data-action="down" data-index="${index}" aria-label="Move ${escapeHtml(segment.short)} later" ${index === editorFormat.segments.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="mini-icon danger-text" type="button" data-action="delete" data-index="${index}" aria-label="Delete ${escapeHtml(segment.short)}" ${editorFormat.segments.length === 1 ? "disabled" : ""}>×</button>
       </div>
     </div>`).join("");
+  updateFormatTotal();
   if (focusIndex !== null) {
     document.querySelector(`[data-segment-row="${focusIndex}"] input`)?.focus();
   }
+}
+
+function updateFormatTotal() {
+  if (!editorFormat) return;
+  const total = editorFormat.segments.reduce((sum, segment) => sum + segment.seconds, 0);
+  $("#format-total").textContent = formatClock(total * 1000);
 }
 
 function updateEditorField(event) {
@@ -1797,6 +1926,7 @@ function updateEditorField(event) {
     );
   } else {
     segment[input.dataset.field] = input.value;
+    if (input.dataset.field === "side") input.closest(".segment-row").dataset.side = input.value;
   }
 }
 
@@ -1893,19 +2023,95 @@ function importFormat(event) {
   reader.readAsText(file);
 }
 
+function shortcutApplies(event) {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return false;
+  if (document.querySelector("dialog[open]")) return false;
+  const target = event.target;
+  if (target?.isContentEditable) return false;
+  if (/^(SELECT|TEXTAREA)$/.test(target?.tagName)) return false;
+  if (target?.tagName === "INPUT" && !["checkbox", "radio", "button", "range"].includes(target.type)) return false;
+  return true;
+}
+
 function handleShortcut(event) {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-  if (document.querySelector("dialog[open]") || /INPUT|SELECT|TEXTAREA|BUTTON/.test(event.target.tagName)) return;
+  if (event.key === "Escape" && document.body.dataset.focus === "true" && !document.querySelector("dialog[open]")) {
+    setFocusMode(false);
+    return;
+  }
+  if (!shortcutApplies(event)) return;
   const key = event.key.toLowerCase();
   if (event.code === "Space") {
+    // Space always means start/pause, even when another button has focus.
     event.preventDefault();
-    toggleTimer();
+    if (!event.repeat) toggleTimer();
   } else if (key === "n") moveSegment(1);
   else if (key === "p") moveSegment(-1);
   else if (key === "r") resetActiveClock();
-  else if (key === "a") activateMode("prep-aff");
-  else if (key === "g") activateMode("prep-neg");
+  else if (key === "a") useBank("prep-aff");
+  else if (key === "g") useBank("prep-neg");
   else if (key === "d") toggleRecording();
+  else if (key === "f") toggleFocusMode();
+}
+
+function openReview() {
+  renderReview();
+  elements.reviewDialog.showModal();
+}
+
+function toggleFocusMode() {
+  setFocusMode(document.body.dataset.focus !== "true");
+}
+
+function setFocusMode(enabled) {
+  document.body.dataset.focus = String(enabled);
+  elements.focusButton.setAttribute("aria-pressed", String(enabled));
+  $("#exit-focus-button").hidden = !enabled;
+  try {
+    if (enabled && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    if (!enabled && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  } catch { /* Fullscreen is optional; focus mode still works. */ }
+  announceMessage(enabled ? "Focus mode on. Press Escape or F to exit." : "Focus mode off.");
+}
+
+function selectSettingsTab(name) {
+  document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
+    const selected = tab.dataset.settingsTab === name;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  $("#settings-panels").setAttribute("aria-labelledby", `settings-tab-${name}`);
+  document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.settingsPanel !== name;
+  });
+}
+
+function handleSettingsTabKey(event) {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const tabs = [...document.querySelectorAll("[data-settings-tab]")];
+  const index = tabs.indexOf(event.currentTarget);
+  let next = index;
+  if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+  if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+  if (event.key === "Home") next = 0;
+  if (event.key === "End") next = tabs.length - 1;
+  selectSettingsTab(tabs[next].dataset.settingsTab);
+  tabs[next].focus();
+}
+
+async function requestWakeLock() {
+  try {
+    if (!navigator.wakeLock || wakeLock) return;
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener?.("release", () => { wakeLock = null; });
+  } catch {
+    wakeLock = null;
+  }
+}
+
+function releaseWakeLock() {
+  try { wakeLock?.release?.(); } catch { /* Already released. */ }
+  wakeLock = null;
 }
 
 function hasRoundProgress() {
@@ -1926,7 +2132,6 @@ async function requestRoundReset() {
   if (!confirmed) return;
   await stopRecording();
   resetRound();
-  elements.start.focus();
   showToast(`New ${currentFormat().name} round is ready.`);
 }
 
@@ -1944,7 +2149,9 @@ function confirmAction({ title, message, confirmLabel = "Confirm", cancelLabel =
   $("#confirm-message").textContent = message;
   $("#confirm-accept-button").textContent = confirmLabel;
   $("#confirm-cancel-button").textContent = cancelLabel;
+  elements.confirmDialog.returnValue = "";
   elements.confirmDialog.showModal();
+  $("#confirm-cancel-button").focus();
   return new Promise((resolve) => {
     elements.confirmDialog.addEventListener("close", () => resolve(elements.confirmDialog.returnValue === "confirm"), { once: true });
   });

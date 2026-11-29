@@ -19,13 +19,13 @@ export function notificationCopy(milestone, clockName = "Current speech") {
   const name = String(clockName || "Current speech").slice(0, 120);
   if (milestone === 0) {
     return {
-      title: "Time · JWH Debate Clock",
+      title: "Time · jwh Debate Clock",
       body: `${name}: Time. Overtime has started.`,
       icon: "WARNING"
     };
   }
   return {
-    title: "30 seconds · JWH Debate Clock",
+    title: "30 seconds · jwh Debate Clock",
     body: `${name}: 30 seconds remaining.`,
     icon: "INFO"
   };

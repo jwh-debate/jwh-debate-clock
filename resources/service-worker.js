@@ -1,4 +1,4 @@
-const CACHE_NAME = "jwh-debate-clock-v0.6.0";
+const CACHE_NAME = "jwh-debate-clock-v0.7.0";
 const APP_FILES = [
   "./",
   "./index.html",

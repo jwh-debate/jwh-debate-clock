@@ -18,7 +18,7 @@ export const DEFAULT_CUSTOM_COLORS = Object.freeze({
 });
 
 const FONT_STACKS = Object.freeze({
-  system: 'ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif',
+  system: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif',
   opendyslexic: '"OpenDyslexic", system-ui, sans-serif',
   hyperlegible: '"Atkinson Hyperlegible", system-ui, sans-serif',
   sans: 'Arial, "Helvetica Neue", Helvetica, sans-serif',

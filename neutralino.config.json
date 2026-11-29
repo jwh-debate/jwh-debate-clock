@@ -5,7 +5,7 @@
   "version": "0.6.0",
   "author": "JWH",
   "description": "An accessible, customizable timer for policy and Lincoln-Douglas debate.",
-  "copyright": "Copyright © 2026 JWH. All rights reserved.",
+  "copyright": "Copyright © 2026 jwh. All rights reserved.",
   "applicationIcon": "resources/icons/appIcon.png",
   "defaultMode": "window",
   "port": 0,
@@ -35,7 +35,7 @@
   ],
   "modes": {
     "window": {
-      "title": "JWH Debate Clock",
+      "title": "jwh Debate Clock",
       "width": 1040,
       "height": 760,
       "minWidth": 620,

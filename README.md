@@ -116,13 +116,14 @@ OpenDyslexic was created by Abbie Gonzalez for readers with dyslexia. Atkinson H
 - `N`: next speech
 - `P`: previous speech
 - `R`: reset the active clock
-- `A`: affirmative prep
-- `G`: negative prep
+- `A`: start or pause affirmative prep
+- `G`: start or pause negative prep
 - `D`: record or stop the current speech
+- `F`: focus mode (clock only; `Esc` exits)
 
 ## Recording troubleshooting
 
-- **No microphone prompt:** Press **Record speech** while a speech—not prep or tech—is selected.
+- **No microphone prompt:** Press the red record button while a speech—not prep or tech—is selected.
 - **Permission denied on macOS:** Open System Settings → Privacy & Security → Microphone and allow JWH Debate Clock.
 - **Permission denied on Windows:** Open Settings → Privacy & security → Microphone and allow desktop apps.
 - **Permission denied in a browser or Chromebook:** Use an HTTPS address, select the lock/site-controls icon beside the address, allow Microphone, and reload.

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Redesigned the interface: full-screen ambient stage, frosted navigation, a large centered clock with a progress bar, and a floating control dock.
+- Prep clocks now flank the speech clock on wide screens, so they are always visible during a round. One tap (or `A` / `G`) pauses the speech and starts prep.
+- The round sequence is a clickable timeline; select any speech to jump to it.
+- Added focus mode (`F`) for projecting the clock, and the screen stays awake while a timer runs where supported.
+- Recordings and prep history moved into a Review drawer; Settings is split into Round, Alerts, Appearance, and Privacy tabs.
+- Fixed keyboard shortcuts being ignored after any button was clicked, and Space re-triggering the last clicked button.
+- Fixed pressing Enter in Settings or Add time closing the dialog without saving.
+- Fixed Escape on a confirmation dialog being treated as Confirm after an earlier confirmation.
+- Displayed the brand as lowercase "jwh" throughout the app.
+
 ## 0.6.0 — 2026-08-15
 
 - Added custom page, panel, text, button, and accent colors.

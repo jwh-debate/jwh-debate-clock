@@ -53,7 +53,7 @@ Microphone recordings and prep history stay on this computer. No recordings are 
 
 const desktopFile = `[Desktop Entry]
 Type=Application
-Name=JWH Debate Clock
+Name=jwh Debate Clock
 Comment=Accessible debate timer
 Exec=/opt/jwh-debate-clock/jwh-debate-clock
 Icon=jwh-debate-clock
@@ -95,7 +95,7 @@ Architecture: ${target.deb}
 Maintainer: JWH
 Depends: libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37
 Installed-Size: 9000
-Description: Accessible, customizable debate timer by JWH
+Description: Accessible, customizable debate timer by jwh
  Includes policy and Lincoln-Douglas formats, prep and tech clocks,
  speech recording, private local storage, and accessible controls.
 `;
