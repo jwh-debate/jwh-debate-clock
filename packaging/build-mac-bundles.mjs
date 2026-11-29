@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 const projectRoot = path.resolve(import.meta.dirname, "..");
-const outputRoot = path.join(projectRoot, "build", "package-0.6.0", "mac");
+const outputRoot = path.join(projectRoot, "build", "package-0.7.0", "mac");
 const distRoot = path.join(projectRoot, "dist", "jwh-debate-clock");
 const targets = [
   { label: "Intel", binary: "jwh-debate-clock-mac_x64" },

@@ -44,11 +44,11 @@ Opening `index.html` directly from a local folder is not a substitute for HTTPS:
 
 ## Verifying a download
 
-Download `JWH.Debate.Clock.0.6.0.SHA256SUMS.txt` from the same release. GitHub replaces spaces in uploaded filenames with periods. From a terminal opened in the download folder:
+Download `jwh.Debate.Clock.0.7.0.SHA256SUMS.txt` from the same release. GitHub replaces spaces in uploaded filenames with periods. From a terminal opened in the download folder:
 
-- macOS: `shasum -a 256 -c "JWH.Debate.Clock.0.6.0.SHA256SUMS.txt"`
-- Linux: `sha256sum -c "JWH.Debate.Clock.0.6.0.SHA256SUMS.txt"`
-- Windows PowerShell: run `Get-FileHash "JWH.Debate.Clock.0.6.0.Windows.x64.exe" -Algorithm SHA256` and compare the result with the matching line in the checksum file.
+- macOS: `shasum -a 256 -c "jwh.Debate.Clock.0.7.0.SHA256SUMS.txt"`
+- Linux: `sha256sum -c "jwh.Debate.Clock.0.7.0.SHA256SUMS.txt"`
+- Windows PowerShell: run `Get-FileHash "jwh.Debate.Clock.0.7.0.Windows.x64.exe" -Algorithm SHA256` and compare the result with the matching line in the checksum file.
 
 It is normal for the checksum command to report missing files when only one installer and the checksum list were downloaded. The downloaded file should report `OK` or exactly match its listed hash.
 
@@ -163,7 +163,7 @@ Built with Neutralinojs 6.9.0. The application stores preferences locally and in
 
 ## Hosting the browser edition
 
-Run `npm run build:web`, then upload the complete `build/web-0.6.0` directory to any static HTTPS host. Do not move individual files or add third-party analytics if the privacy statement should remain accurate. A copy of these instructions is included as `HOSTING.md` in the browser package.
+Run `npm run build:web`, then upload the complete `build/web-0.7.0` directory to any static HTTPS host. Do not move individual files or add third-party analytics if the privacy statement should remain accurate. A copy of these instructions is included as `HOSTING.md` in the browser package.
 
 ## License and acknowledgements
 

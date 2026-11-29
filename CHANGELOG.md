@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-11-29
 
 - Redesigned the interface: full-screen ambient stage, frosted navigation, a large centered clock with a progress bar, and a floating control dock.
 - Prep clocks now flank the speech clock on wide screens, so they are always visible during a round. One tap (or `A` / `G`) pauses the speech and starts prep.

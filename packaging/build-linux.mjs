@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 const projectRoot = path.resolve(import.meta.dirname, "..");
-const version = "0.6.0";
+const version = "0.7.0";
 const outputRoot = path.join(projectRoot, "build", `linux-${version}`);
 const distRoot = path.join(projectRoot, "dist", "jwh-debate-clock");
 
@@ -42,7 +42,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 exec "$SCRIPT_DIR/jwh-debate-clock" "$@"
 `;
 
-const portableReadme = `JWH Debate Clock ${version} for Linux
+const portableReadme = `jwh Debate Clock ${version} for Linux
 
 Run: double-click run.sh, or enter ./run.sh in a terminal.
 
@@ -67,7 +67,7 @@ await mkdir(outputRoot, { recursive: true });
 
 for (const target of targets) {
   const targetRoot = path.join(outputRoot, target.label);
-  const portableRoot = path.join(targetRoot, "portable", "JWH Debate Clock");
+  const portableRoot = path.join(targetRoot, "portable", "jwh Debate Clock");
   await mkdir(portableRoot, { recursive: true });
   await cp(path.join(distRoot, target.source), path.join(portableRoot, "jwh-debate-clock"));
   await cp(path.join(projectRoot, "resources", "icons", "appIcon.png"), path.join(portableRoot, "icon.png"));
@@ -76,8 +76,8 @@ for (const target of targets) {
   await chmod(path.join(portableRoot, "jwh-debate-clock"), 0o755);
   await chmod(path.join(portableRoot, "run.sh"), 0o755);
 
-  const portableArchive = path.join(outputRoot, `JWH Debate Clock ${version} Linux ${target.label} Portable.tar.gz`);
-  await execFileAsync("/usr/bin/tar", ["-czf", portableArchive, "-C", path.join(targetRoot, "portable"), "JWH Debate Clock"]);
+  const portableArchive = path.join(outputRoot, `jwh Debate Clock ${version} Linux ${target.label} Portable.tar.gz`);
+  await execFileAsync("/usr/bin/tar", ["-czf", portableArchive, "-C", path.join(targetRoot, "portable"), "jwh Debate Clock"]);
 
   const debRoot = path.join(targetRoot, "deb");
   const controlRoot = path.join(debRoot, "control");
@@ -92,7 +92,7 @@ Version: ${version}
 Section: utils
 Priority: optional
 Architecture: ${target.deb}
-Maintainer: JWH
+Maintainer: jwh
 Depends: libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37
 Installed-Size: 9000
 Description: Accessible, customizable debate timer by jwh
@@ -118,7 +118,7 @@ Description: Accessible, customizable debate timer by jwh
     ["control.tar.gz", await readFile(controlTar)],
     ["data.tar.gz", await readFile(dataTar)]
   ]);
-  await writeFile(path.join(outputRoot, `JWH Debate Clock ${version} Linux ${target.label}.deb`), deb);
+  await writeFile(path.join(outputRoot, `jwh Debate Clock ${version} Linux ${target.label}.deb`), deb);
 }
 
 console.log(outputRoot);

@@ -3,7 +3,7 @@ import path from "node:path";
 
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const source = path.join(projectRoot, "resources");
-const destination = path.join(projectRoot, "build", "web-0.6.0");
+const destination = path.join(projectRoot, "build", "web-0.7.0");
 
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
@@ -14,17 +14,17 @@ const indexPath = path.join(destination, "index.html");
 const html = await readFile(indexPath, "utf8");
 const browserHtml = html
   .replace(/\s*<script src="\.\/js\/neutralino\.js"><\/script>/, "")
-  .replace("</head>", "  <meta name=\"application-name\" content=\"JWH Debate Clock\">\n</head>");
+  .replace("</head>", "  <meta name=\"application-name\" content=\"jwh Debate Clock\">\n</head>");
 await writeFile(indexPath, browserHtml);
 
-const hostingGuide = `# Host JWH Debate Clock on the web
+const hostingGuide = `# Host jwh Debate Clock on the web
 
 Upload every file and folder in this directory without changing the structure. The host must use HTTPS for microphone recording and browser notifications; timers and customization still work without either permission.
 
 ## Chromebook installation
 
 1. Open the HTTPS website in Chrome.
-2. Open Chrome's menu and choose **Install JWH Debate Clock** or **Add to home screen**.
+2. Open Chrome's menu and choose **Install jwh Debate Clock** or **Add to home screen**.
 3. Allow microphone access only if speech recording is wanted.
 4. Allow notifications only if computer pop-ups are wanted. The app's own large visual alert needs no permission.
 

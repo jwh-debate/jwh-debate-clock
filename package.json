@@ -1,6 +1,6 @@
 {
   "name": "jwh-debate-clock",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "A lightweight, accessible, customizable debate round timer by JWH.",
