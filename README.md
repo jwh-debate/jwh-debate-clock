@@ -2,6 +2,8 @@
 
 A tiny, accessible debate-round timer for macOS, Windows, Linux, and modern browsers—including Chromebooks. Desktop editions use the operating system's built-in web view instead of shipping a browser engine, keeping the application to only a few megabytes.
 
+**Use it in a browser now:** [jwh-debate.github.io/jwh-debate-clock](https://jwh-debate.github.io/jwh-debate-clock/). Works on Chromebooks and can be installed as an app from Chrome's menu.
+
 Download the current installers from the [latest GitHub release](https://github.com/jwh-debate/jwh-debate-clock/releases/latest). Each release includes `SHA256SUMS.txt` for integrity checking.
 
 ## Downloads and compatibility
@@ -35,6 +37,13 @@ The current builds are locally signed but are not notarized through Apple's paid
 - GTK 3 and WebKitGTK 4.1 or 4.0 must be installed. If the window does not open, install the distribution's GTK 3 and WebKitGTK packages and try again.
 
 ### Browser and Chromebook
+
+The easiest way is the hosted copy:
+
+1. Open [jwh-debate.github.io/jwh-debate-clock](https://jwh-debate.github.io/jwh-debate-clock/) in Chrome.
+2. To install it like an app, use Chrome's **Install** option in the address bar or menu. After the first load it also works offline.
+
+To host it yourself instead:
 
 1. Download and extract **Web Chromebook Hosting.zip**.
 2. Upload the complete extracted contents to a static HTTPS host without changing the folder layout. See the included `HOSTING.md`.
