@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0b0b12">
+  <title>jwh Debate Clock</title>
+  <link rel="icon" href="./icons/appIcon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <meta name="application-name" content="jwh Debate Clock">
+</head>
+<body data-side="aff" data-focus="false">
+  <a class="skip-link" href="#timer-panel">Skip to timer</a>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-one"></span>
+    <span class="orb orb-two"></span>
+    <span class="orb orb-three"></span>
+  </div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand" aria-label="jwh Debate Clock">
+        <span class="brand-mark" aria-hidden="true">jwh</span>
+        <span class="brand-name">Debate Clock</span>
+      </div>
+
+      <label class="format-pill">
+        <span class="sr-only">Format</span>
+        <select id="preset-select" aria-describedby="format-note"></select>
+        <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </label>
+
+      <nav class="nav-actions" aria-label="App">
+        <button class="nav-button" id="review-button" type="button" aria-label="Recordings and prep history" title="Recordings and prep history">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span class="nav-label">Review</span>
+          <span class="nav-badge" id="review-count" hidden>0</span>
+        </button>
+        <button class="nav-button" id="edit-format-button" type="button" title="Edit format">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span class="nav-label">Edit format</span>
+        </button>
+        <button class="nav-button" id="settings-button" type="button" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="nav-label">Settings</span>
+        </button>
+        <button class="nav-button icon-only" id="focus-button" type="button" aria-pressed="false" aria-keyshortcuts="F" aria-label="Focus mode" title="Focus mode (F)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <aside class="milestone-banner" id="milestone-banner" aria-label="Timer alert" data-urgent="false" hidden>
+    <div>
+      <strong id="milestone-banner-title">30 seconds</strong>
+      <span id="milestone-banner-message">Current speech has 30 seconds remaining.</span>
+    </div>
+    <button class="round-icon" id="dismiss-milestone-banner" type="button" aria-label="Dismiss timer alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </aside>
+
+  <button class="exit-focus" id="exit-focus-button" type="button" hidden>Exit focus</button>
+
+  <main class="stage" id="timer-panel" tabindex="-1" data-side="aff" data-overtime="false" data-running="false" data-warning="false">
+    <p class="sr-only" id="format-note">Changing the format resets the current round after confirmation.</p>
+
+    <section class="round-head" aria-label="Round progress">
+      <div class="round-title-group">
+        <span class="eyebrow" id="round-position">Speech 1 of 12</span>
+        <h1 id="round-title">High School Policy</h1>
+      </div>
+      <button class="pill-button ghost" id="new-round-button" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        New round
+      </button>
+    </section>
+
+    <section class="clock" aria-labelledby="phase-name">
+      <div class="phase-meta">
+        <span class="phase-pill" id="phase-kind">Constructive</span>
+        <span class="side-label" id="phase-side">Affirmative</span>
+      </div>
+      <h2 class="phase-name" id="phase-name">1AC</h2>
+      <p class="phase-detail" id="phase-detail">First Affirmative Constructive</p>
+
+      <div class="timer-display" id="timer-display" role="timer" aria-label="8 minutes remaining">8:00</div>
+
+      <div class="progress" aria-hidden="true"><span class="progress-fill" id="timer-progress"></span></div>
+
+      <p class="timer-status" id="timer-status">Ready</p>
+      <p class="adjustment-note" id="adjustment-note" hidden></p>
+
+      <button class="return-button" id="return-speech-button" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="return-speech-label">Back to 1AC</span>
+      </button>
+
+      <div class="dock" aria-label="Timer controls">
+        <button class="round-icon" id="previous-button" type="button" aria-label="Previous speech" title="Previous speech (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12L9 12zM6 6v12" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="round-icon" id="reset-button" type="button" aria-keyshortcuts="R" aria-label="Reset" title="Reset this clock (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="play-button" id="start-button" type="button" aria-keyshortcuts="Space" aria-pressed="false">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+          <span class="play-label" id="start-label">Start</span>
+        </button>
+        <button class="round-icon record-button" id="record-button" type="button" aria-keyshortcuts="D" aria-pressed="false" aria-label="Record speech" title="Record speech (D)">
+          <span class="record-dot" aria-hidden="true"></span>
+        </button>
+        <button class="round-icon" id="next-button" type="button" aria-label="Next speech" title="Next speech (N)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <span class="recording-indicator" id="recording-indicator" aria-label="Recording in progress" hidden>
+        <span class="recording-dot" aria-hidden="true"></span>
+        Recording <span id="recording-elapsed" aria-hidden="true">0:00</span>
+      </span>
+
+      <div class="mav-controls" aria-labelledby="mav-label">
+        <span id="mav-label">Add agreed time</span>
+        <button class="chip" type="button" data-add-time="15">+15s</button>
+        <button class="chip" type="button" data-add-time="30">+30s</button>
+        <button class="chip" type="button" data-add-time="60">+1m</button>
+        <button class="chip" id="custom-time-button" type="button">Custom</button>
+        <button class="chip chip-undo" id="undo-time-button" type="button" hidden>Undo</button>
+      </div>
+    </section>
+
+    <section class="banks" aria-label="Prep and tech time">
+      <div class="bank-grid" id="bank-grid"></div>
+    </section>
+
+    <section class="sequence-wrap" aria-labelledby="sequence-heading">
+      <div class="sequence-head">
+        <h2 class="eyebrow" id="sequence-heading">Round sequence</h2>
+        <p id="next-up">Next: Cross-examination · 3:00</p>
+      </div>
+      <ol class="sequence" id="sequence-list"></ol>
+    </section>
+
+    <footer class="shortcut-bar" aria-label="Keyboard shortcuts">
+      <span><kbd>Space</kbd> start / pause</span>
+      <span><kbd>N</kbd> next</span>
+      <span><kbd>P</kbd> previous</span>
+      <span><kbd>R</kbd> reset</span>
+      <span><kbd>A</kbd> aff prep</span>
+      <span><kbd>G</kbd> neg prep</span>
+      <span><kbd>D</kbd> record</span>
+      <span><kbd>F</kbd> focus</span>
+    </footer>
+  </main>
+
+  <dialog class="drawer" id="review-dialog" aria-labelledby="review-heading">
+    <div class="drawer-card">
+      <div class="dialog-header">
+        <div>
+          <span class="eyebrow">Private review</span>
+          <h2 id="review-heading">Recordings &amp; prep history</h2>
+          <p class="dialog-sub" id="privacy-summary">Recordings ask first · prep log is session-only</p>
+        </div>
+        <button class="round-icon small" type="button" data-close-dialog aria-label="Close review">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <section class="review-pane" aria-labelledby="recordings-heading">
+        <div class="review-pane-heading">
+          <div>
+            <h3 id="recordings-heading">Speech recordings</h3>
+            <p>Audio stays on this device and is never uploaded.</p>
+          </div>
+        </div>
+        <div class="audio-player-wrap" id="audio-player-wrap" hidden>
+          <span id="audio-player-label">Selected recording</span>
+          <audio id="recording-player" controls preload="metadata"></audio>
+        </div>
+        <p class="empty-state" id="recordings-empty">No recordings yet. Press the red record button during a speech.</p>
+        <ul class="history-list recordings-list" id="recordings-list"></ul>
+      </section>
+
+      <section class="review-pane" aria-labelledby="prep-history-heading">
+        <div class="review-pane-heading">
+          <div>
+            <h3 id="prep-history-heading">Prep snapshots</h3>
+            <p>A snapshot is made whenever a prep clock stops.</p>
+          </div>
+          <div class="review-actions">
+            <button class="text-button" id="export-prep-button" type="button">Export CSV</button>
+            <button class="text-button danger-text" id="clear-prep-button" type="button">Clear</button>
+          </div>
+        </div>
+        <p class="empty-state" id="prep-empty">No prep has been used in this session.</p>
+        <ol class="history-list" id="prep-history-list"></ol>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-card wide-dialog" id="settings-form">
+      <div class="dialog-header">
+        <div>
+          <span class="eyebrow">Preferences</span>
+          <h2 id="settings-title">Settings</h2>
+        </div>
+        <button class="round-icon small" type="button" data-close-dialog aria-label="Close settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" id="settings-tab-round" data-settings-tab="round" aria-controls="settings-panels" aria-selected="true">Round</button>
+        <button type="button" role="tab" id="settings-tab-alerts" data-settings-tab="alerts" aria-controls="settings-panels" aria-selected="false">Alerts</button>
+        <button type="button" role="tab" id="settings-tab-appearance" data-settings-tab="appearance" aria-controls="settings-panels" aria-selected="false">Appearance</button>
+        <button type="button" role="tab" id="settings-tab-privacy" data-settings-tab="privacy" aria-controls="settings-panels" aria-selected="false">Privacy</button>
+      </div>
+
+      <div class="settings-grid" id="settings-panels" role="tabpanel" aria-live="off">
+        <fieldset data-settings-panel="round">
+          <legend>Teams</legend>
+          <label>Affirmative name<input id="aff-name" name="affName" maxlength="32" autocomplete="off"></label>
+          <label>Negative name<input id="neg-name" name="negName" maxlength="32" autocomplete="off"></label>
+        </fieldset>
+
+        <fieldset data-settings-panel="round">
+          <legend>Tech time</legend>
+          <label>Tracking style
+            <select id="tech-mode-setting" name="techMode">
+              <option value="countup">Open-ended · count up</option>
+              <option value="per-team">Allowance · per team</option>
+              <option value="shared">Allowance · shared</option>
+              <option value="off">Hidden</option>
+            </select>
+          </label>
+          <div class="duration-fields" id="tech-duration-fields">
+            <label>Minutes<input id="tech-minutes" name="techMinutes" type="number" min="0" max="99" inputmode="numeric"></label>
+            <label>Seconds<input id="tech-seconds" name="techSeconds" type="number" min="0" max="59" inputmode="numeric"></label>
+          </div>
+          <p class="field-help">Use open-ended when a tournament has no fixed allowance.</p>
+        </fieldset>
+
+        <fieldset class="sound-settings" data-settings-panel="alerts">
+          <legend>Alarm sound</legend>
+          <label class="check-row"><input id="sound-setting" name="sound" type="checkbox"> Play an alarm at 30 seconds and time</label>
+          <label>Sound style
+            <select id="alarm-sound-setting" name="alarmSound" aria-describedby="alarm-sound-description"></select>
+          </label>
+          <p class="field-help" id="alarm-sound-description">Choose a sound, then preview it before saving.</p>
+          <label class="volume-control">Volume <output id="alarm-volume-value" for="alarm-volume-setting">75%</output>
+            <input id="alarm-volume-setting" name="alarmVolume" type="range" min="0" max="100" step="5" value="75">
+          </label>
+          <div class="sound-actions">
+            <button class="pill-button" id="preview-sound-button" type="button">Preview sound</button>
+            <label class="pill-button ghost file-button">Import custom sound<input id="custom-sound-input" type="file" accept="audio/*"></label>
+            <button class="text-button danger-text" id="remove-custom-sound-button" type="button">Remove custom</button>
+          </div>
+          <p class="field-help" id="custom-sound-status">No custom sound imported. Clips must be audio files, 10 seconds or shorter, and 1 MB or smaller.</p>
+          <label class="check-row"><input id="announce-setting" name="announce" type="checkbox"> Spoken screen-reader milestones</label>
+          <p class="field-help">Milestones announce at one minute, 30 seconds, 10 seconds, and time. Imported sounds remain only on this device.</p>
+        </fieldset>
+
+        <fieldset class="notification-settings" data-settings-panel="alerts">
+          <legend>Computer notifications</legend>
+          <label>Notification timing
+            <select id="notification-mode-setting" name="notificationMode" aria-describedby="notification-status">
+              <option value="off">Off</option>
+              <option value="time">At time only</option>
+              <option value="thirty-time">At 30 seconds and time</option>
+            </select>
+          </label>
+          <label class="check-row"><input id="visual-alert-setting" name="visualAlerts" type="checkbox"> Show a large visual alert inside the app</label>
+          <button class="pill-button" id="test-notification-button" type="button">Test notification</button>
+          <p class="field-help" id="notification-status">Notifications are off. Permission is requested only when you enable or test them.</p>
+        </fieldset>
+
+        <fieldset class="appearance-settings" data-settings-panel="appearance">
+          <legend>Appearance</legend>
+          <div class="appearance-controls">
+            <label>Color theme
+              <select id="theme-setting" name="theme">
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <label>Contrast
+              <select id="contrast-setting" name="contrast">
+                <option value="standard">Standard</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label>Text size
+              <select id="text-size-setting" name="textSize">
+                <option value="100">Standard</option>
+                <option value="112">Large</option>
+                <option value="125">Extra large</option>
+                <option value="150">Largest</option>
+              </select>
+            </label>
+            <label>Reading font
+              <select id="font-family-setting" name="fontFamily" aria-describedby="font-setting-help">
+                <option value="system">System default</option>
+                <option value="opendyslexic">OpenDyslexic · designed for dyslexia</option>
+                <option value="hyperlegible">Atkinson Hyperlegible · reading accessibility</option>
+                <option value="sans">Plain sans serif</option>
+                <option value="serif">Book-style serif</option>
+                <option value="mono">Monospaced</option>
+              </select>
+            </label>
+            <label>Character spacing
+              <select id="character-spacing-setting" name="characterSpacing">
+                <option value="standard">Standard</option>
+                <option value="relaxed">Relaxed</option>
+                <option value="wide">Extra wide</option>
+              </select>
+            </label>
+            <label>Line spacing
+              <select id="line-spacing-setting" name="lineSpacing">
+                <option value="standard">Standard</option>
+                <option value="comfortable">Comfortable</option>
+                <option value="extra">Extra</option>
+              </select>
+            </label>
+          </div>
+          <p class="field-help" id="font-setting-help">OpenDyslexic uses weighted letter shapes; Atkinson Hyperlegible emphasizes distinct characters. Both are bundled offline. Reading preferences differ, so use the preview and choose what feels clearest.</p>
+
+          <div class="appearance-preview" id="appearance-preview" aria-label="Font and color preview">
+            <strong>Preview: 1AC · B8 O0 I1 l</strong>
+            <span>Three minutes of cross-examination remain.</span>
+            <span class="preview-button" id="appearance-preview-button">Start timer</span>
+          </div>
+
+          <label class="check-row appearance-toggle"><input id="custom-colors-setting" name="customColors" type="checkbox" aria-controls="custom-color-fields"> Use my own colors</label>
+          <div class="color-customizer" id="custom-color-fields" hidden>
+            <div class="color-inputs">
+              <label>Page background<input id="background-color-setting" name="backgroundColor" type="color" value="#f6f5fb"></label>
+              <label>Panels<input id="surface-color-setting" name="surfaceColor" type="color" value="#ffffff"></label>
+              <label>Text<input id="text-color-setting" name="textColor" type="color" value="#211d31"></label>
+              <label>Buttons and accent<input id="accent-color-setting" name="accentColor" type="color" value="#5b4acb"></label>
+            </div>
+            <p class="contrast-status" id="color-contrast-status" role="status" aria-live="polite"></p>
+            <div class="appearance-actions">
+              <button class="pill-button" id="improve-contrast-button" type="button">Improve contrast</button>
+            </div>
+          </div>
+          <button class="text-button reset-appearance" id="reset-appearance-button" type="button">Reset appearance choices</button>
+        </fieldset>
+
+        <fieldset class="privacy-settings" data-settings-panel="privacy">
+          <legend>Privacy &amp; storage</legend>
+          <label>Recording storage
+            <select id="recording-storage-setting" name="recordingStorage">
+              <option value="ask">Ask before the first recording</option>
+              <option value="session">Session only · erase when app closes</option>
+              <option value="local">Save locally on this device</option>
+            </select>
+          </label>
+          <label class="check-row"><input id="save-prep-setting" name="savePrepHistory" type="checkbox"> Keep prep snapshots after the app closes</label>
+          <p class="field-help">Nothing is uploaded. The microphone is used only while the red Recording indicator is visible. Turning off future saving does not erase items already saved.</p>
+          <button class="pill-button danger-outline" id="erase-saved-data-button" type="button">Erase saved recordings and prep history</button>
+        </fieldset>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="pill-button ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="pill-button primary" id="save-settings-button" value="default" type="submit">Save settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="recording-consent-dialog" class="sheet" aria-labelledby="recording-consent-title">
+    <form method="dialog" class="dialog-card compact-dialog" id="recording-consent-form">
+      <div class="dialog-header">
+        <div>
+          <span class="eyebrow">Your privacy</span>
+          <h2 id="recording-consent-title">How should this recording be kept?</h2>
+        </div>
+        <button class="round-icon small" type="button" data-close-dialog aria-label="Cancel recording">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="privacy-promise">
+        <strong>Local by design</strong>
+        <p>jwh Debate Clock never uploads recordings. Microphone access begins only after you continue and stops when recording stops.</p>
+      </div>
+
+      <fieldset class="choice-cards">
+        <legend>Choose storage</legend>
+        <label class="choice-card">
+          <input type="radio" name="recording-consent" value="session" checked>
+          <span><strong>Session only</strong><small>Keep it temporarily. It disappears when the app closes.</small></span>
+        </label>
+        <label class="choice-card">
+          <input type="radio" name="recording-consent" value="local">
+          <span><strong>Save on this device</strong><small>Keep it in this app until you export or delete it.</small></span>
+        </label>
+      </fieldset>
+
+      <label class="check-row consent-prep"><input id="consent-save-prep" type="checkbox"> Also keep prep snapshots after the app closes</label>
+
+      <div class="dialog-actions">
+        <button class="pill-button ghost" type="button" data-close-dialog>Not now</button>
+        <button class="pill-button primary" id="continue-recording-button" type="submit">Continue to microphone</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="format-dialog" class="sheet" aria-labelledby="format-title">
+    <form method="dialog" class="dialog-card wide-dialog" id="format-form">
+      <div class="dialog-header">
+        <div>
+          <span class="eyebrow">Custom format</span>
+          <h2 id="format-title">Edit round</h2>
+        </div>
+        <button class="round-icon small" type="button" data-close-dialog aria-label="Close format editor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="format-topline">
+        <label>Format name<input id="format-name" maxlength="40" autocomplete="off"></label>
+        <div class="duration-fields">
+          <label>Aff prep (min)<input id="aff-prep-minutes" type="number" min="0" max="99" inputmode="numeric"></label>
+          <label>Neg prep (min)<input id="neg-prep-minutes" type="number" min="0" max="99" inputmode="numeric"></label>
+        </div>
+      </div>
+
+      <div class="segment-head" aria-hidden="true">
+        <span>#</span><span>Short</span><span>Full name</span><span>Kind</span><span>Side</span><span>Length</span><span></span>
+      </div>
+      <div class="segment-editor" id="segment-editor" aria-label="Speech sequence editor"></div>
+      <button class="pill-button ghost add-segment" id="add-segment-button" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Add speech
+      </button>
+      <p class="field-help">Move controls work with a keyboard and preserve the spoken order. The total round length updates as you edit: <strong id="format-total">0:00</strong>.</p>
+
+      <div class="dialog-actions split-actions">
+        <div>
+          <button class="text-button" id="export-format-button" type="button">Export JSON</button>
+          <label class="text-button file-button">Import JSON<input id="import-format-input" type="file" accept="application/json,.json"></label>
+        </div>
+        <div>
+          <button class="pill-button ghost" type="button" data-close-dialog>Cancel</button>
+          <button class="pill-button primary" id="save-format-button" value="default" type="button">Save custom format</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="custom-time-dialog" class="sheet" aria-labelledby="custom-time-title">
+    <form method="dialog" class="dialog-card compact-dialog" id="custom-time-form">
+      <div class="dialog-header">
+        <h2 id="custom-time-title">Add agreed time</h2>
+        <button class="round-icon small" type="button" data-close-dialog aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="duration-fields">
+        <label>Minutes<input id="custom-minutes" type="number" min="0" max="99" value="1" inputmode="numeric"></label>
+        <label>Seconds<input id="custom-seconds" type="number" min="0" max="59" value="0" inputmode="numeric"></label>
+      </div>
+      <div class="dialog-actions">
+        <button class="pill-button ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="pill-button primary" id="apply-custom-time" type="submit">Add time</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="sheet" aria-labelledby="confirm-title">
+    <form method="dialog" class="dialog-card compact-dialog confirm-card">
+      <h2 id="confirm-title">Start a new round?</h2>
+      <p id="confirm-message">This resets all speech, prep, tech, and agreed-time clocks.</p>
+      <div class="dialog-actions">
+        <button class="pill-button ghost" id="confirm-cancel-button" value="cancel" type="submit">Cancel</button>
+        <button class="pill-button danger" id="confirm-accept-button" value="confirm" type="submit">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="sr-only" id="announcer" aria-live="assertive" aria-atomic="true"></div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
