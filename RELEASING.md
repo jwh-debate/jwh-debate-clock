@@ -58,3 +58,19 @@ Release notes live in `.github/release-notes/v<version>.md`.
 gh release create "v$V" out/* --title "jwh Debate Clock $V" \
   --notes-file ".github/release-notes/v$V.md" --latest
 ```
+
+## Update the hosted web edition
+
+The site at https://jwh-debate.github.io/jwh-debate-clock/ is served from the
+`gh-pages` branch, which holds only the built web files. After publishing:
+
+```sh
+rm -rf /tmp/jwh-pages && git clone -q --branch gh-pages \
+  https://github.com/jwh-debate/jwh-debate-clock.git /tmp/jwh-pages
+rsync -a --delete --exclude .git --exclude .nojekyll --exclude neutralino.d.ts \
+  "build/web-$V/" /tmp/jwh-pages/
+(cd /tmp/jwh-pages && git add -A && git commit -m "Publish web edition $V" && git push)
+```
+
+The service worker's cache name includes the version, so installed copies pick
+up the new files on their next load.
